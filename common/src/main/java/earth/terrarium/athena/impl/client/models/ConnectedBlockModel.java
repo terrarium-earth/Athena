@@ -29,7 +29,8 @@ public class ConnectedBlockModel implements AthenaBlockModel {
     public static final MapCodec<ConnectedBlockModel> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
         ConnectedTextureMap.DirectionalCtmProviders.CODEC.fieldOf("ctm_textures").forGetter((model) -> model.textureProviders),
         ModelConnectionCondition.CONNECTS_TO_CODEC.forGetter((model) -> model.connectTo),
-        AthenaModelAttributes.TINT_CODEC.forGetter((model) -> model.attributes)
+        AthenaModelAttributes.TINT_CODEC.forGetter((model) -> model.attributes),
+        CtmState.BlockingMode.CODEC.optionalFieldOf("ctm_blocking_mode", CtmState.BlockingMode.IGNORE).forGetter((model) -> model.mode)
     ).apply(instance, ConnectedBlockModel::new));
 
     public static final AthenaModelType TYPE = new AthenaModelType(CODEC, true);
@@ -39,11 +40,13 @@ public class ConnectedBlockModel implements AthenaBlockModel {
     private final ConnectedTextureMap.DirectionalCtmProviders textureProviders;
     private final ModelConnectionCondition connectTo;
     private final AthenaModelAttributes attributes;
+    private final CtmState.BlockingMode mode;
 
-    public ConnectedBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, AthenaModelAttributes attributes) {
+    public ConnectedBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, AthenaModelAttributes attributes, CtmState.BlockingMode mode) {
         this.textureProviders = textureProviders;
         this.connectTo = connectTo;
         this.attributes = attributes;
+        this.mode = mode;
 
         this.materials = new MaterialStorage();
         this.textures = textureProviders.resolve(this.materials);
@@ -62,7 +65,7 @@ public class ConnectedBlockModel implements AthenaBlockModel {
 
         return this.textures.getQuads(
                 direction,
-                CtmState.from(level, state, pos, direction, CtmUtils.check(level, state, pos, direction, this.connectTo)),
+                CtmState.from(level, state, pos, direction, this.mode, CtmUtils.check(level, state, pos, direction, this.connectTo)),
                 0f
         );
     }

@@ -27,7 +27,8 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
 
     public static final MapCodec<ConnectedCarpetBlockModel> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
         ConnectedTextureMap.DirectionalCtmProviders.CODEC.fieldOf("ctm_textures").forGetter((model) -> model.textureProviders),
-        ModelConnectionCondition.CONNECTS_TO_CODEC.forGetter((model) -> model.connectTo)
+        ModelConnectionCondition.CONNECTS_TO_CODEC.forGetter((model) -> model.connectTo),
+        CtmState.BlockingMode.CODEC.optionalFieldOf("ctm_blocking_mode", CtmState.BlockingMode.IGNORE).forGetter((model) -> model.mode)
     ).apply(instance, ConnectedCarpetBlockModel::new));
 
     public static final AthenaModelType TYPE = new AthenaModelType(CODEC, true);
@@ -43,10 +44,12 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
     private final ConnectedTextureMap textures;
     private final ConnectedTextureMap.DirectionalCtmProviders textureProviders;
     private final ModelConnectionCondition connectTo;
+    private final CtmState.BlockingMode mode;
 
-    public ConnectedCarpetBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo) {
+    public ConnectedCarpetBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, CtmState.BlockingMode mode) {
         this.textureProviders = textureProviders;
         this.connectTo = connectTo;
+        this.mode = mode;
 
         this.materials = new MaterialStorage();
         this.textures = textureProviders.resolve(this.materials);
@@ -58,14 +61,14 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
     }
 
     @Override
-    public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState blockState, BlockPos pos, Direction direction) {
+    public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction) {
         if (direction.getAxis().isHorizontal()) {
             return SIDE;
         }
 
         return this.textures.getQuads(
                 direction,
-                CtmState.from(level, blockState, pos, direction, CtmUtils.check(level, blockState, pos, direction, connectTo)),
+                CtmState.from(level, state, pos, direction, this.mode, CtmUtils.check(level, state, pos, direction, this.connectTo)),
                 direction == Direction.UP ? PIXELS_15 : PIXELS_1
         );
     }
