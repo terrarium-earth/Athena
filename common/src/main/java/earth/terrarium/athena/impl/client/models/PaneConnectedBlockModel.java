@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -35,6 +36,8 @@ public class PaneConnectedBlockModel implements AthenaBlockModel {
     private final Materials materials;
     private final boolean connectCorners;
 
+    private final List<AthenaBlockModel.Part> parts = List.of(new Part());
+
     public PaneConnectedBlockModel(Materials materials, boolean connectCorners) {
         this.materials = materials;
         this.connectCorners = connectCorners;
@@ -46,108 +49,120 @@ public class PaneConnectedBlockModel implements AthenaBlockModel {
     }
 
     @Override
-    public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction) {
-        if (direction.getAxis().isVertical()) {
-            if (level.getBlockState(pos.relative(direction)) == state) {
-                return List.of();
-            }
-            return getTopQuad(state, direction.getAxisDirection());
-        }
-
-        final var rightState = AthenaUtils.getFromDir(state, direction.getCounterClockWise());
-        final var leftState = AthenaUtils.getFromDir(state, direction.getClockWise());
-
-        final CtmState ctmState = CtmState.from(level, state, pos, direction, (ignoredPos, other, ignoredApp) -> isConnected(other, state, direction));
-
-        if (ctmState.allTrue()) {
-            return CENTER;
-        }
-
-        if (leftState && rightState) {
-            final float min = AthenaUtils.getFromDir(state, direction) ? 0.4375f : 0.5f;
-            return List.of(
-                    new AthenaQuad(CtmUtils.getTexture(ctmState.up(), ctmState.left(), ctmState.upLeft()), 0, min, 1f, 0.5f, Rotation.NONE, 0.4375f),
-                    new AthenaQuad(CtmUtils.getTexture(ctmState.up(), ctmState.right(), ctmState.upRight()), 1 - min, 1f, 1f, 0.5f, Rotation.NONE, 0.4375f),
-                    new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.left(), ctmState.downLeft()), 0, min, 0.5f, 0f, Rotation.NONE, 0.4375f),
-                    new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.right(), ctmState.downRight()), 1 - min, 1f, 0.5f, 0f, Rotation.NONE, 0.4375f)
-            );
-        } else if (this.connectCorners && leftState) {
-            final float min = AthenaUtils.getFromDir(state, direction) ? 0.5625f : 0.4375f;
-            return List.of(
-                    new AthenaQuad(CtmUtils.getTexture(ctmState.up(), ctmState.left(), ctmState.upLeft()), 0, 1 - min, 1f, 0.5f, Rotation.NONE, 0.4375f),
-                    new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.left(), ctmState.downLeft()), 0, 1 - min, 0.5f, 0f, Rotation.NONE, 0.4375f)
-            );
-        } else if (this.connectCorners && rightState) {
-            final float min = AthenaUtils.getFromDir(state, direction) ? 0.5625f : 0.4375f;
-            return List.of(
-                    new AthenaQuad(CtmUtils.getTexture(ctmState.up(), ctmState.right(), ctmState.upRight()), min, 1, 1f, 0.5f, Rotation.NONE, 0.4375f),
-                    new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.right(), ctmState.downRight()), min, 1, 0.5f, 0f, Rotation.NONE, 0.4375f)
-            );
-        } else if (leftState) {
-            final float min = AthenaUtils.getFromDir(state, direction) ? 0.5625f : 0.4375f;
-            return List.of(new AthenaQuad(0, 0, 1 - min, 1f, 0f, Rotation.NONE, 0.4375f));
-        } else if (rightState) {
-            final float min = AthenaUtils.getFromDir(state, direction) ? 0.5625f : 0.4375f;
-            return List.of(new AthenaQuad(0, min, 1f, 1f, 0f, Rotation.NONE, 0.4375f));
-        } else if (level.getBlockState(pos.relative(direction)).getBlock() != state.getBlock() && !AthenaUtils.getFromDir(state, direction)) {
-            return MIDDLE;
-        }
-        return List.of();
+    public List<AthenaBlockModel.Part> selectParts(RandomSource random, BlockState state) {
+        return parts;
     }
 
     @Override
-    public Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
-        final var textures = new Int2ObjectArrayMap<Material.Baked>();
-
-        CtmMaterials baseMaterials = materials.baseMaterials();
-        textures.put(0, getter.apply(baseMaterials.particle()));
-        textures.put(2, getter.apply(baseMaterials.center()));
-        textures.put(3, getter.apply(baseMaterials.vertical()));
-        textures.put(4, getter.apply(baseMaterials.horizontal()));
-        textures.put(1, getter.apply(baseMaterials.empty()));
-        textures.put(5, getter.apply(materials.edge.orElse(baseMaterials.particle())));
-        textures.put(6, getter.apply(materials.sideEdge.orElse(baseMaterials.particle())));
-
-        return textures;
+    public List<AthenaBlockModel.Part> getAllParts(BlockState state) {
+        return parts;
     }
 
-    private static final AthenaQuad TOP_MIDDLE = new AthenaQuad(5, 0.4375f, 0.5625f, 0.5625f, 0.4375f, Rotation.NONE, 0f, false);
-    private static final AthenaQuad NORTH = new AthenaQuad(5, 0.4375f, 0.5625f, 1f, 0.5625f, Rotation.NONE, 0f, false);
-    private static final AthenaQuad SOUTH = new AthenaQuad(5, 0.4375f, 0.5625f, 0.4375f, 0f, Rotation.NONE, 0f, false);
-    private static final AthenaQuad EAST = new AthenaQuad(5, 0.5625f, 1f, 0.5625f, 0.4375f, Rotation.NONE, 0f, false);
-    private static final AthenaQuad WEST = new AthenaQuad(5, 0f, 0.4375f, 0.5625f, 0.4375f, Rotation.NONE, 0f, false);
+    private class Part implements AthenaBlockModel.Part {
+        private static final AthenaQuad TOP_MIDDLE = new AthenaQuad(5, 0.4375f, 0.5625f, 0.5625f, 0.4375f, Rotation.NONE, 0f, false);
+        private static final AthenaQuad NORTH = new AthenaQuad(5, 0.4375f, 0.5625f, 1f, 0.5625f, Rotation.NONE, 0f, false);
+        private static final AthenaQuad SOUTH = new AthenaQuad(5, 0.4375f, 0.5625f, 0.4375f, 0f, Rotation.NONE, 0f, false);
+        private static final AthenaQuad EAST = new AthenaQuad(5, 0.5625f, 1f, 0.5625f, 0.4375f, Rotation.NONE, 0f, false);
+        private static final AthenaQuad WEST = new AthenaQuad(5, 0f, 0.4375f, 0.5625f, 0.4375f, Rotation.NONE, 0f, false);
 
-    private List<AthenaQuad> getTopQuad(BlockState state, Direction.AxisDirection direction) {
-        boolean north = AthenaUtils.getFromDir(state, Direction.NORTH);
-        boolean south = AthenaUtils.getFromDir(state, Direction.SOUTH);
-        boolean east = AthenaUtils.getFromDir(state, Direction.EAST);
-        boolean west = AthenaUtils.getFromDir(state, Direction.WEST);
-        if (direction == Direction.AxisDirection.NEGATIVE) {
-            var tempNorth = north;
-            north = south;
-            south = tempNorth;
+        @Override
+        public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction) {
+            if (direction.getAxis().isVertical()) {
+                if (level.getBlockState(pos.relative(direction)) == state) {
+                    return List.of();
+                }
+                return getTopQuad(state, direction.getAxisDirection());
+            }
+
+            final var rightState = AthenaUtils.getFromDir(state, direction.getCounterClockWise());
+            final var leftState = AthenaUtils.getFromDir(state, direction.getClockWise());
+
+            final CtmState ctmState = CtmState.from(level, state, pos, direction, (ignoredPos, other, ignoredApp) -> isConnected(other, state, direction));
+
+            if (ctmState.allTrue()) {
+                return CENTER;
+            }
+
+            if (leftState && rightState) {
+                final float min = AthenaUtils.getFromDir(state, direction) ? 0.4375f : 0.5f;
+                return List.of(
+                        new AthenaQuad(CtmUtils.getTexture(ctmState.up(), ctmState.left(), ctmState.upLeft()), 0, min, 1f, 0.5f, Rotation.NONE, 0.4375f),
+                        new AthenaQuad(CtmUtils.getTexture(ctmState.up(), ctmState.right(), ctmState.upRight()), 1 - min, 1f, 1f, 0.5f, Rotation.NONE, 0.4375f),
+                        new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.left(), ctmState.downLeft()), 0, min, 0.5f, 0f, Rotation.NONE, 0.4375f),
+                        new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.right(), ctmState.downRight()), 1 - min, 1f, 0.5f, 0f, Rotation.NONE, 0.4375f)
+                );
+            } else if (connectCorners && leftState) {
+                final float min = AthenaUtils.getFromDir(state, direction) ? 0.5625f : 0.4375f;
+                return List.of(
+                        new AthenaQuad(CtmUtils.getTexture(ctmState.up(), ctmState.left(), ctmState.upLeft()), 0, 1 - min, 1f, 0.5f, Rotation.NONE, 0.4375f),
+                        new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.left(), ctmState.downLeft()), 0, 1 - min, 0.5f, 0f, Rotation.NONE, 0.4375f)
+                );
+            } else if (connectCorners && rightState) {
+                final float min = AthenaUtils.getFromDir(state, direction) ? 0.5625f : 0.4375f;
+                return List.of(
+                        new AthenaQuad(CtmUtils.getTexture(ctmState.up(), ctmState.right(), ctmState.upRight()), min, 1, 1f, 0.5f, Rotation.NONE, 0.4375f),
+                        new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.right(), ctmState.downRight()), min, 1, 0.5f, 0f, Rotation.NONE, 0.4375f)
+                );
+            } else if (leftState) {
+                final float min = AthenaUtils.getFromDir(state, direction) ? 0.5625f : 0.4375f;
+                return List.of(new AthenaQuad(0, 0, 1 - min, 1f, 0f, Rotation.NONE, 0.4375f));
+            } else if (rightState) {
+                final float min = AthenaUtils.getFromDir(state, direction) ? 0.5625f : 0.4375f;
+                return List.of(new AthenaQuad(0, min, 1f, 1f, 0f, Rotation.NONE, 0.4375f));
+            } else if (level.getBlockState(pos.relative(direction)).getBlock() != state.getBlock() && !AthenaUtils.getFromDir(state, direction)) {
+                return MIDDLE;
+            }
+            return List.of();
         }
 
-        final List<AthenaQuad> quads = new ArrayList<>();
-        quads.add(TOP_MIDDLE);
+        @Override
+        public Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
+            final var textures = new Int2ObjectArrayMap<Material.Baked>();
 
-        if (north) quads.add(NORTH);
-        if (south) quads.add(SOUTH);
-        if (east) quads.add(EAST);
-        if (west) quads.add(WEST);
+            CtmMaterials baseMaterials = materials.baseMaterials();
+            textures.put(0, getter.apply(baseMaterials.particle()));
+            textures.put(2, getter.apply(baseMaterials.center()));
+            textures.put(3, getter.apply(baseMaterials.vertical()));
+            textures.put(4, getter.apply(baseMaterials.horizontal()));
+            textures.put(1, getter.apply(baseMaterials.empty()));
+            textures.put(5, getter.apply(materials.edge.orElse(baseMaterials.particle())));
+            textures.put(6, getter.apply(materials.sideEdge.orElse(baseMaterials.particle())));
 
-        return quads;
-    }
-
-    protected boolean isConnected(BlockState other, BlockState state, Direction direction) {
-        if (other.is(state.getBlock())) {
-            boolean left = AthenaUtils.getFromDir(other, direction.getCounterClockWise());
-            boolean right = AthenaUtils.getFromDir(other, direction.getClockWise());
-            boolean front = AthenaUtils.getFromDir(other, direction);
-            boolean back = AthenaUtils.getFromDir(other, direction.getOpposite());
-            return left && right || (left && (front || back)) || (right && (front || back));
+            return textures;
         }
-        return false;
+
+        private List<AthenaQuad> getTopQuad(BlockState state, Direction.AxisDirection direction) {
+            boolean north = AthenaUtils.getFromDir(state, Direction.NORTH);
+            boolean south = AthenaUtils.getFromDir(state, Direction.SOUTH);
+            boolean east = AthenaUtils.getFromDir(state, Direction.EAST);
+            boolean west = AthenaUtils.getFromDir(state, Direction.WEST);
+            if (direction == Direction.AxisDirection.NEGATIVE) {
+                var tempNorth = north;
+                north = south;
+                south = tempNorth;
+            }
+
+            final List<AthenaQuad> quads = new ArrayList<>();
+            quads.add(TOP_MIDDLE);
+
+            if (north) quads.add(NORTH);
+            if (south) quads.add(SOUTH);
+            if (east) quads.add(EAST);
+            if (west) quads.add(WEST);
+
+            return quads;
+        }
+
+        protected boolean isConnected(BlockState other, BlockState state, Direction direction) {
+            if (other.is(state.getBlock())) {
+                boolean left = AthenaUtils.getFromDir(other, direction.getCounterClockWise());
+                boolean right = AthenaUtils.getFromDir(other, direction.getClockWise());
+                boolean front = AthenaUtils.getFromDir(other, direction);
+                boolean back = AthenaUtils.getFromDir(other, direction.getOpposite());
+                return left && right || (left && (front || back)) || (right && (front || back));
+            }
+            return false;
+        }
     }
 
     public record Materials(

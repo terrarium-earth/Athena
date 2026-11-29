@@ -16,6 +16,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -44,6 +45,8 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
     private final ConnectedTextureMap.DirectionalCtmProviders textureProviders;
     private final ModelConnectionCondition connectTo;
 
+    private final List<AthenaBlockModel.Part> parts = List.of(new Part());
+
     public ConnectedCarpetBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo) {
         this.textureProviders = textureProviders;
         this.connectTo = connectTo;
@@ -58,27 +61,39 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
     }
 
     @Override
-    public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState blockState, BlockPos pos, Direction direction) {
-        if (direction.getAxis().isHorizontal()) {
-            return SIDE;
-        }
+    public List<AthenaBlockModel.Part> selectParts(RandomSource random, BlockState state) {
+        return parts;
+    }
 
-        return this.textures.getQuads(
+    @Override
+    public List<AthenaBlockModel.Part> getAllParts(BlockState state) {
+        return parts;
+    }
+
+    private class Part implements AthenaBlockModel.Part {
+        @Override
+        public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState blockState, BlockPos pos, Direction direction) {
+            if (direction.getAxis().isHorizontal()) {
+                return SIDE;
+            }
+
+            return textures.getQuads(
                 direction,
                 CtmState.from(level, blockState, pos, direction, CtmUtils.check(level, blockState, pos, direction, connectTo)),
                 direction == Direction.UP ? PIXELS_15 : PIXELS_1
-        );
-    }
+            );
+        }
 
-    @Override
-    public Map<Direction, List<AthenaQuad>> getDefaultQuads(Direction direction) {
-        if (direction == null) return Object2ObjectMaps.emptyMap();
-        if (direction.getAxis().isHorizontal()) return Object2ObjectMaps.singleton(direction, SIDE);
-        return this.textures.getDefaultQuads(direction, CtmState.ALL_FALSE, direction == Direction.UP ? PIXELS_15 : PIXELS_1);
-    }
+        @Override
+        public Map<Direction, List<AthenaQuad>> getDefaultQuads(Direction direction) {
+            if (direction == null) return Object2ObjectMaps.emptyMap();
+            if (direction.getAxis().isHorizontal()) return Object2ObjectMaps.singleton(direction, SIDE);
+            return textures.getDefaultQuads(direction, CtmState.ALL_FALSE, direction == Direction.UP ? PIXELS_15 : PIXELS_1);
+        }
 
-    @Override
-    public Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
-        return this.materials.resolve(getter);
+        @Override
+        public Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
+            return materials.resolve(getter);
+        }
     }
 }

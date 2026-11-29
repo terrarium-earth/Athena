@@ -2,7 +2,7 @@ package earth.terrarium.athena.api.client.models;
 
 import com.mojang.serialization.MapCodec;
 import earth.terrarium.athena.api.client.utils.AppearanceAndTintGetter;
-import earth.terrarium.athena.impl.internal.AthenaSimpleUnbakedPartCache;
+import earth.terrarium.athena.impl.internal.AthenaLegacyModelPart;
 import earth.terrarium.athena.impl.loading.AthenaResourceLoader;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
@@ -16,7 +16,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 public interface AthenaBlockModel {
@@ -77,7 +76,7 @@ public interface AthenaBlockModel {
      * @return The parts to be rendered
      */
     default List<Part> selectParts(RandomSource random, BlockState state) {
-        return AthenaSimpleUnbakedPartCache.simpleUnbakedPart(this);
+        return List.of(new AthenaLegacyModelPart(this));
     }
 
     /**
@@ -86,7 +85,7 @@ public interface AthenaBlockModel {
      * @param state The block state to select the possible parts for
      */
     default List<Part> getAllParts(BlockState state) {
-        return AthenaSimpleUnbakedPartCache.simpleUnbakedPart(this);
+        return List.of(new AthenaLegacyModelPart(this));
     }
 
     interface Part {
