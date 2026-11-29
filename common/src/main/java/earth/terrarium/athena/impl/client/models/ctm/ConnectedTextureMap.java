@@ -15,9 +15,15 @@ import java.util.stream.Stream;
 
 public class ConnectedTextureMap {
 
-    private final EnumMap<Direction, CtmProvider> quads = new EnumMap<>(Direction.class);
+    private final Map<Direction, CtmProvider> quads;
 
-    public ConnectedTextureMap() {}
+    public ConnectedTextureMap() {
+        this(new EnumMap<>(Direction.class));
+    }
+
+    public ConnectedTextureMap(Map<Direction, CtmProvider> quads) {
+        this.quads = quads;
+    }
 
     public List<AthenaQuad> getQuads(Direction direction, CtmState state, float depth) {
         var provider = quads.get(direction);
@@ -85,19 +91,26 @@ public class ConnectedTextureMap {
         }
 
         public ConnectedTextureMap resolve(MaterialStorage materials) {
-            var textures = new ConnectedTextureMap();
+            Map<Direction, CtmProvider> quads = new EnumMap<>(Direction.class);
+            CtmProvider defaultQuads = null;
 
             for (Direction direction : Direction.values()) {
                 CtmProvider.Type type = directions().get(Optional.of(direction));
+                CtmProvider quadProvider;
 
                 if (type == null) {
-                    type = defaultProvider().orElseThrow();
+                    //Re-use the constructed CtmProvider for the default case
+                    if (defaultQuads == null) {
+                        defaultQuads = defaultProvider().orElseThrow().build(materials);
+                    }
+                    quadProvider = defaultQuads;
+                } else {
+                    quadProvider = type.build(materials);
                 }
-
-                textures.quads.put(direction, type.build(materials));
+                quads.put(direction, quadProvider);
             }
 
-            return textures;
+            return new ConnectedTextureMap(quads);
         }
 
         private Optional<CtmProvider.Type> defaultProvider() {
