@@ -77,13 +77,15 @@ public record CtmState(
                 return !query.appearance().isAir() && check.test(pos, query.state(), query.appearance());
             } else if (this == OCCUPIED) {
                 var query = level.query(pos, direction, fromState, fromPos);
-                if (query.appearance().isAir()) return false;
 
-                var frontPos = pos.relative(direction);
-                var frontQuery = level.query(frontPos, direction, query.state(), fromPos);
-                if (frontQuery.appearance().isAir()) return check.test(pos, query.state(), query.appearance());
+                if (!query.appearance().isAir() && check.test(pos, query.state(), query.appearance())) {
 
-                return check.test(pos, query.state(), query.appearance()) && !check.test(frontPos, frontQuery.state(), frontQuery.appearance());
+                    var frontPos = pos.relative(direction);
+                    var frontQuery = level.query(frontPos, direction, query.state(), fromPos);
+
+                    return frontQuery.appearance().isAir() || !check.test(frontPos, frontQuery.state(), frontQuery.appearance());
+                }
+                return false;
             }
             return false;
         }

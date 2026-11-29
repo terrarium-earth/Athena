@@ -18,6 +18,7 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -41,6 +42,12 @@ public class ConnectedBlockModel implements AthenaBlockModel {
     private final ModelConnectionCondition connectTo;
     private final AthenaModelAttributes attributes;
     private final CtmState.BlockingMode mode;
+
+    @Deprecated
+    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
+    public ConnectedBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, AthenaModelAttributes attributes) {
+        this(textureProviders, connectTo, attributes, CtmState.BlockingMode.IGNORE);
+    }
 
     public ConnectedBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, AthenaModelAttributes attributes, CtmState.BlockingMode mode) {
         this.textureProviders = textureProviders;

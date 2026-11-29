@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,12 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
     private final ConnectedTextureMap.DirectionalCtmProviders textureProviders;
     private final ModelConnectionCondition connectTo;
     private final CtmState.BlockingMode mode;
+
+    @Deprecated
+    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
+    public ConnectedCarpetBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo) {
+        this(textureProviders, connectTo, CtmState.BlockingMode.IGNORE);
+    }
 
     public ConnectedCarpetBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, CtmState.BlockingMode mode) {
         this.textureProviders = textureProviders;
