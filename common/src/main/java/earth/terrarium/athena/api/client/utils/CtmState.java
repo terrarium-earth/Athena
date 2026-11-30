@@ -72,20 +72,15 @@ public record CtmState(
         public static final EnumCodec<BlockingMode> CODEC = StringRepresentable.fromEnum(BlockingMode::values);
 
         public boolean check(ConnectionCheck check, AppearanceAndTintGetter level, BlockState fromState, BlockPos fromPos, BlockPos pos, Direction direction) {
-            if (this == IGNORE) {
-                var query = level.query(pos, direction, fromState, fromPos);
-                return !query.appearance().isAir() && check.test(pos, query.state(), query.appearance());
-            } else if (this == OCCUPIED) {
-                var query = level.query(pos, direction, fromState, fromPos);
-
-                if (!query.appearance().isAir() && check.test(pos, query.state(), query.appearance())) {
-
-                    var frontPos = pos.relative(direction);
-                    var frontQuery = level.query(frontPos, direction, query.state(), fromPos);
-
+            var query = level.query(pos, direction, fromState, fromPos);
+            if (!query.appearance().isAir() && check.test(pos, query.state(), query.appearance())) {
+                if (this == IGNORE) {
+                    return true;
+                } else if (this == OCCUPIED) {
+                    BlockPos frontPos = pos.relative(direction);
+                    var frontQuery = level.query(frontPos, direction, query.state(), pos);
                     return frontQuery.appearance().isAir() || !check.test(frontPos, frontQuery.state(), frontQuery.appearance());
                 }
-                return false;
             }
             return false;
         }
