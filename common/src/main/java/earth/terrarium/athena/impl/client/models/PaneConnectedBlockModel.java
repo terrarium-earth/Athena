@@ -45,6 +45,7 @@ public class PaneConnectedBlockModel extends AthenaSimpleModel {
         return TYPE;
     }
 
+    @Override
     public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction) {
         if (direction.getAxis().isVertical()) {
             if (level.getBlockState(pos.relative(direction)) == state) {
@@ -70,13 +71,13 @@ public class PaneConnectedBlockModel extends AthenaSimpleModel {
                     new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.left(), ctmState.downLeft()), 0, min, 0.5f, 0f, Rotation.NONE, 0.4375f),
                     new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.right(), ctmState.downRight()), 1 - min, 1f, 0.5f, 0f, Rotation.NONE, 0.4375f)
             );
-        } else if (connectCorners && leftState) {
+        } else if (this.connectCorners && leftState) {
             final float min = AthenaUtils.getFromDir(state, direction) ? 0.5625f : 0.4375f;
             return List.of(
                     new AthenaQuad(CtmUtils.getTexture(ctmState.up(), ctmState.left(), ctmState.upLeft()), 0, 1 - min, 1f, 0.5f, Rotation.NONE, 0.4375f),
                     new AthenaQuad(CtmUtils.getTexture(ctmState.down(), ctmState.left(), ctmState.downLeft()), 0, 1 - min, 0.5f, 0f, Rotation.NONE, 0.4375f)
             );
-        } else if (connectCorners && rightState) {
+        } else if (this.connectCorners && rightState) {
             final float min = AthenaUtils.getFromDir(state, direction) ? 0.5625f : 0.4375f;
             return List.of(
                     new AthenaQuad(CtmUtils.getTexture(ctmState.up(), ctmState.right(), ctmState.upRight()), min, 1, 1f, 0.5f, Rotation.NONE, 0.4375f),
@@ -150,14 +151,14 @@ public class PaneConnectedBlockModel extends AthenaSimpleModel {
     }
 
     public record Materials(
-            CtmMaterials baseMaterials,
-            Optional<Material> edge,
-            Optional<Material> sideEdge
+        CtmMaterials baseMaterials,
+        Optional<Material> edge,
+        Optional<Material> sideEdge
     ) {
         public static final MapCodec<Materials> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
-                CtmMaterials.CODEC.forGetter(Materials::baseMaterials),
-                Material.CODEC.optionalFieldOf("edge").forGetter(Materials::edge),
-                Material.CODEC.optionalFieldOf("side_edge").forGetter(Materials::sideEdge)
+            CtmMaterials.CODEC.forGetter(Materials::baseMaterials),
+            Material.CODEC.optionalFieldOf("edge").forGetter(Materials::edge),
+            Material.CODEC.optionalFieldOf("side_edge").forGetter(Materials::sideEdge)
         ).apply(instance, Materials::new));
     }
 }

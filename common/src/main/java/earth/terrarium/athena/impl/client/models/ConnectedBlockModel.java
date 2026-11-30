@@ -70,9 +70,9 @@ public class ConnectedBlockModel extends AthenaSimpleModel {
             return List.of();
         }
 
-        return textures.getQuads(
+        return this.textures.getQuads(
                 direction,
-                CtmState.from(level, state, pos, direction, mode, CtmUtils.check(level, state, pos, direction, connectTo)),
+                CtmState.from(level, state, pos, direction, this.mode, CtmUtils.check(level, state, pos, direction, this.connectTo)),
                 0f
         );
     }
@@ -80,16 +80,16 @@ public class ConnectedBlockModel extends AthenaSimpleModel {
     @Override
     public Map<Direction, List<AthenaQuad>> getDefaultQuads(Direction direction) {
         if (direction == null) return Object2ObjectMaps.emptyMap();
-        return Object2ObjectMaps.singleton(direction, textures.getQuads(direction, CtmState.ALL_FALSE, 0f));
+        return Object2ObjectMaps.singleton(direction, this.textures.getQuads(direction, CtmState.ALL_FALSE, 0f));
     }
 
     @Override
     public Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
-        return materials.resolve(getter);
+        return this.materials.resolve(getter);
     }
 
     @Override
     public @Nullable AthenaModelAttributes getAttributes() {
-        return attributes;
+        return this.attributes;
     }
 }

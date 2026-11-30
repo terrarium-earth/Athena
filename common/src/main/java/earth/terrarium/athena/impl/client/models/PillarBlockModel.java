@@ -45,8 +45,7 @@ public class PillarBlockModel extends AthenaSimpleModel {
         BlockState occludingState = level.getBlockState(occludingPos);
         BlockState appearance = level.getAppearance(state, pos, direction, occludingState, occludingPos);
 
-        if (!appearance.hasProperty(BlockStateProperties.AXIS))
-            return List.of(AthenaQuad.withRotation(4, Rotation.NONE));
+        if (!appearance.hasProperty(BlockStateProperties.AXIS)) return List.of(AthenaQuad.withRotation(4, Rotation.NONE));
         Direction.Axis axis = appearance.getValue(BlockStateProperties.AXIS);
         if (axis == direction.getAxis()) {
             return CAP;

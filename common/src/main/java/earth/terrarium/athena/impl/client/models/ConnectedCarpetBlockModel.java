@@ -68,27 +68,25 @@ public class ConnectedCarpetBlockModel extends AthenaSimpleModel {
     }
 
     @Override
-    public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState blockState, BlockPos pos, Direction direction) {
+    public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction) {
         if (direction.getAxis().isHorizontal()) {
             return SIDE;
         }
 
-        return textures.getQuads(
+        return this.textures.getQuads(
                 direction,
-                CtmState.from(level, blockState, pos, direction, mode, CtmUtils.check(level, blockState, pos, direction, connectTo)),
+                CtmState.from(level, state, pos, direction, this.mode, CtmUtils.check(level, state, pos, direction, this.connectTo)),
                 direction == Direction.UP ? PIXELS_15 : PIXELS_1
         );
     }
-
-    @Override
     public Map<Direction, List<AthenaQuad>> getDefaultQuads(Direction direction) {
         if (direction == null) return Object2ObjectMaps.emptyMap();
         if (direction.getAxis().isHorizontal()) return Object2ObjectMaps.singleton(direction, SIDE);
-        return textures.getDefaultQuads(direction, CtmState.ALL_FALSE, direction == Direction.UP ? PIXELS_15 : PIXELS_1);
+        return this.textures.getDefaultQuads(direction, CtmState.ALL_FALSE, direction == Direction.UP ? PIXELS_15 : PIXELS_1);
     }
 
     @Override
     public Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
-        return materials.resolve(getter);
+        return this.materials.resolve(getter);
     }
 }

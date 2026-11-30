@@ -120,14 +120,14 @@ public class PanePillarBlockModel extends AthenaSimpleModel {
     }
 
     public record Materials(
-            PillarMaterials baseMaterials,
-            Optional<Material> edge,
-            Optional<Material> sideEdge
+        PillarMaterials baseMaterials,
+        Optional<Material> edge,
+        Optional<Material> sideEdge
     ) {
         public static final MapCodec<Materials> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
-                PillarMaterials.CODEC.forGetter(Materials::baseMaterials),
-                Material.CODEC.optionalFieldOf("edge").forGetter(Materials::edge),
-                Material.CODEC.optionalFieldOf("side_edge").forGetter(Materials::sideEdge)
+            PillarMaterials.CODEC.forGetter(Materials::baseMaterials),
+            Material.CODEC.optionalFieldOf("edge").forGetter(Materials::edge),
+            Material.CODEC.optionalFieldOf("side_edge").forGetter(Materials::sideEdge)
         ).apply(instance, Materials::new));
     }
 }
