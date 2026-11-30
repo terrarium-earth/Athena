@@ -3,9 +3,9 @@ package earth.terrarium.athena.impl.client.models;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import earth.terrarium.athena.api.client.models.AthenaBlockModel;
 import earth.terrarium.athena.api.client.models.AthenaModelType;
 import earth.terrarium.athena.api.client.models.AthenaQuad;
+import earth.terrarium.athena.api.client.models.AthenaSimpleModel;
 import earth.terrarium.athena.api.client.utils.*;
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -20,14 +20,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
-public class PaneConnectedBlockModel implements AthenaBlockModel {
+public class PaneConnectedBlockModel extends AthenaSimpleModel {
 
     public static final MapCodec<PaneConnectedBlockModel> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
-        Materials.CODEC.fieldOf("ctm_textures").forGetter((model) -> model.materials),
-        Codec.BOOL.optionalFieldOf("connect_corners", false).forGetter((model) -> model.connectCorners)
+            Materials.CODEC.fieldOf("ctm_textures").forGetter((model) -> model.materials),
+            Codec.BOOL.optionalFieldOf("connect_corners", false).forGetter((model) -> model.connectCorners)
     ).apply(instance, PaneConnectedBlockModel::new));
 
-    public static final AthenaModelType TYPE = new AthenaModelType(CODEC, true);
+    public static final AthenaModelType TYPE = new AthenaModelType(CODEC);
 
     private static final List<AthenaQuad> CENTER = List.of(new AthenaQuad(1, 0, 1, 1, 0, Rotation.NONE, 0.4375f));
     private static final List<AthenaQuad> MIDDLE = List.of(new AthenaQuad(6, 0.4375f, 0.5625f, 1f, 0f, Rotation.NONE, 0.4375f));

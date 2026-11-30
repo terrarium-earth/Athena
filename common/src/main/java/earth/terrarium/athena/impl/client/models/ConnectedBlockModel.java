@@ -2,10 +2,10 @@ package earth.terrarium.athena.impl.client.models;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import earth.terrarium.athena.api.client.models.AthenaBlockModel;
 import earth.terrarium.athena.api.client.models.AthenaModelAttributes;
 import earth.terrarium.athena.api.client.models.AthenaModelType;
 import earth.terrarium.athena.api.client.models.AthenaQuad;
+import earth.terrarium.athena.api.client.models.AthenaSimpleModel;
 import earth.terrarium.athena.api.client.utils.AppearanceAndTintGetter;
 import earth.terrarium.athena.api.client.utils.CtmState;
 import earth.terrarium.athena.api.client.utils.CtmUtils;
@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-public class ConnectedBlockModel implements AthenaBlockModel {
+public class ConnectedBlockModel extends AthenaSimpleModel {
 
     public static final MapCodec<ConnectedBlockModel> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
         ConnectedTextureMap.DirectionalCtmProviders.CODEC.fieldOf("ctm_textures").forGetter((model) -> model.textureProviders),
@@ -34,7 +34,7 @@ public class ConnectedBlockModel implements AthenaBlockModel {
         CtmState.BlockingMode.CODEC.optionalFieldOf("ctm_blocking_mode", CtmState.BlockingMode.IGNORE).forGetter((model) -> model.mode)
     ).apply(instance, ConnectedBlockModel::new));
 
-    public static final AthenaModelType TYPE = new AthenaModelType(CODEC, true);
+    public static final AthenaModelType TYPE = new AthenaModelType(CODEC);
 
     private final MaterialStorage materials;
     private final ConnectedTextureMap textures;

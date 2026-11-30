@@ -1,9 +1,9 @@
 package earth.terrarium.athena.impl.client.models;
 
 import com.mojang.serialization.MapCodec;
-import earth.terrarium.athena.api.client.models.AthenaBlockModel;
 import earth.terrarium.athena.api.client.models.AthenaModelType;
 import earth.terrarium.athena.api.client.models.AthenaQuad;
+import earth.terrarium.athena.api.client.models.AthenaSimpleModel;
 import earth.terrarium.athena.api.client.utils.AppearanceAndTintGetter;
 import earth.terrarium.athena.api.client.utils.PillarMaterials;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -17,10 +17,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-public class LimitedPillarBlockModel implements AthenaBlockModel {
+public class LimitedPillarBlockModel extends AthenaSimpleModel {
 
     public static final MapCodec<LimitedPillarBlockModel> CODEC = PillarMaterials.CODEC.fieldOf("ctm_textures").xmap(LimitedPillarBlockModel::new, (model) -> model.materials);
-    public static final AthenaModelType TYPE = new AthenaModelType(CODEC, true);
+    public static final AthenaModelType TYPE = new AthenaModelType(CODEC);
 
     private static final List<AthenaQuad> CENTER = List.of(AthenaQuad.withSprite(2));
     private static final List<AthenaQuad> TOP = List.of(AthenaQuad.withSprite(1));

@@ -2,9 +2,9 @@ package earth.terrarium.athena.impl.client.models;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import earth.terrarium.athena.api.client.models.AthenaBlockModel;
 import earth.terrarium.athena.api.client.models.AthenaModelType;
 import earth.terrarium.athena.api.client.models.AthenaQuad;
+import earth.terrarium.athena.api.client.models.AthenaSimpleModel;
 import earth.terrarium.athena.api.client.utils.AppearanceAndTintGetter;
 import earth.terrarium.athena.api.client.utils.CtmState;
 import earth.terrarium.athena.api.client.utils.CtmUtils;
@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-public class ConnectedCarpetBlockModel implements AthenaBlockModel {
+public class ConnectedCarpetBlockModel extends AthenaSimpleModel {
 
     public static final MapCodec<ConnectedCarpetBlockModel> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
         ConnectedTextureMap.DirectionalCtmProviders.CODEC.fieldOf("ctm_textures").forGetter((model) -> model.textureProviders),
@@ -32,7 +32,7 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
         CtmState.BlockingMode.CODEC.optionalFieldOf("ctm_blocking_mode", CtmState.BlockingMode.IGNORE).forGetter((model) -> model.mode)
     ).apply(instance, ConnectedCarpetBlockModel::new));
 
-    public static final AthenaModelType TYPE = new AthenaModelType(CODEC, true);
+    public static final AthenaModelType TYPE = new AthenaModelType(CODEC);
 
     private static final float PIXELS_15 = 15f / 16f;
     private static final float PIXELS_1 = 1f / 16f;
@@ -79,8 +79,6 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
                 direction == Direction.UP ? PIXELS_15 : PIXELS_1
         );
     }
-
-    @Override
     public Map<Direction, List<AthenaQuad>> getDefaultQuads(Direction direction) {
         if (direction == null) return Object2ObjectMaps.emptyMap();
         if (direction.getAxis().isHorizontal()) return Object2ObjectMaps.singleton(direction, SIDE);
