@@ -19,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -30,7 +31,8 @@ public class ConnectedBlockModel implements AthenaBlockModel {
     public static final MapCodec<ConnectedBlockModel> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
         ConnectedTextureMap.DirectionalCtmProviders.CODEC.fieldOf("ctm_textures").forGetter((model) -> model.textureProviders),
         ModelConnectionCondition.CONNECTS_TO_CODEC.forGetter((model) -> model.connectTo),
-        AthenaModelAttributes.TINT_CODEC.forGetter((model) -> model.attributes)
+        AthenaModelAttributes.TINT_CODEC.forGetter((model) -> model.attributes),
+        CtmState.BlockingMode.CODEC.optionalFieldOf("ctm_blocking_mode", CtmState.BlockingMode.IGNORE).forGetter((model) -> model.mode)
     ).apply(instance, ConnectedBlockModel::new));
 
     public static final AthenaModelType TYPE = new AthenaModelType(CODEC);
@@ -40,13 +42,21 @@ public class ConnectedBlockModel implements AthenaBlockModel {
     private final ConnectedTextureMap.DirectionalCtmProviders textureProviders;
     private final ModelConnectionCondition connectTo;
     private final AthenaModelAttributes attributes;
+    private final CtmState.BlockingMode mode;
 
     private final List<AthenaBlockModel.Part> parts = List.of(new Part());
 
+    @Deprecated
+    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
     public ConnectedBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, AthenaModelAttributes attributes) {
+        this(textureProviders, connectTo, attributes, CtmState.BlockingMode.IGNORE);
+    }
+
+    public ConnectedBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, AthenaModelAttributes attributes, CtmState.BlockingMode mode) {
         this.textureProviders = textureProviders;
         this.connectTo = connectTo;
         this.attributes = attributes;
+        this.mode = mode;
 
         this.materials = new MaterialStorage();
         this.textures = textureProviders.resolve(this.materials);
@@ -76,7 +86,7 @@ public class ConnectedBlockModel implements AthenaBlockModel {
 
             return textures.getQuads(
                 direction,
-                CtmState.from(level, state, pos, direction, CtmUtils.check(level, state, pos, direction, connectTo)),
+                CtmState.from(level, state, pos, direction, mode, CtmUtils.check(level, state, pos, direction, connectTo)),
                 0f
             );
         }

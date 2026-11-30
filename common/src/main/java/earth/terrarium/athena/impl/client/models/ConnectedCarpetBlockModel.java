@@ -19,6 +19,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.Map;
@@ -28,7 +29,8 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
 
     public static final MapCodec<ConnectedCarpetBlockModel> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
         ConnectedTextureMap.DirectionalCtmProviders.CODEC.fieldOf("ctm_textures").forGetter((model) -> model.textureProviders),
-        ModelConnectionCondition.CONNECTS_TO_CODEC.forGetter((model) -> model.connectTo)
+        ModelConnectionCondition.CONNECTS_TO_CODEC.forGetter((model) -> model.connectTo),
+        CtmState.BlockingMode.CODEC.optionalFieldOf("ctm_blocking_mode", CtmState.BlockingMode.IGNORE).forGetter((model) -> model.mode)
     ).apply(instance, ConnectedCarpetBlockModel::new));
 
     public static final AthenaModelType TYPE = new AthenaModelType(CODEC);
@@ -44,12 +46,20 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
     private final ConnectedTextureMap textures;
     private final ConnectedTextureMap.DirectionalCtmProviders textureProviders;
     private final ModelConnectionCondition connectTo;
+    private final CtmState.BlockingMode mode;
 
     private final List<AthenaBlockModel.Part> parts = List.of(new Part());
 
+    @Deprecated
+    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
     public ConnectedCarpetBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo) {
+        this(textureProviders, connectTo, CtmState.BlockingMode.IGNORE);
+    }
+
+    public ConnectedCarpetBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, CtmState.BlockingMode mode) {
         this.textureProviders = textureProviders;
         this.connectTo = connectTo;
+        this.mode = mode;
 
         this.materials = new MaterialStorage();
         this.textures = textureProviders.resolve(this.materials);
@@ -79,7 +89,7 @@ public class ConnectedCarpetBlockModel implements AthenaBlockModel {
 
             return textures.getQuads(
                 direction,
-                CtmState.from(level, blockState, pos, direction, CtmUtils.check(level, blockState, pos, direction, connectTo)),
+                CtmState.from(level, blockState, pos, direction, mode, CtmUtils.check(level, blockState, pos, direction, connectTo)),
                 direction == Direction.UP ? PIXELS_15 : PIXELS_1
             );
         }

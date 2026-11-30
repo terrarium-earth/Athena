@@ -65,7 +65,6 @@ public class PaneConnectedBlockModel implements AthenaBlockModel {
         private static final AthenaQuad EAST = new AthenaQuad(5, 0.5625f, 1f, 0.5625f, 0.4375f, Rotation.NONE, 0f, false);
         private static final AthenaQuad WEST = new AthenaQuad(5, 0f, 0.4375f, 0.5625f, 0.4375f, Rotation.NONE, 0f, false);
 
-        @Override
         public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction) {
             if (direction.getAxis().isVertical()) {
                 if (level.getBlockState(pos.relative(direction)) == state) {
@@ -77,7 +76,7 @@ public class PaneConnectedBlockModel implements AthenaBlockModel {
             final var rightState = AthenaUtils.getFromDir(state, direction.getCounterClockWise());
             final var leftState = AthenaUtils.getFromDir(state, direction.getClockWise());
 
-            final CtmState ctmState = CtmState.from(level, state, pos, direction, (ignoredPos, other, ignoredApp) -> isConnected(other, state, direction));
+            final CtmState ctmState = CtmState.from(level, state, pos, direction, CtmState.BlockingMode.IGNORE, (ignoredPos, other, ignoredApp) -> isConnected(other, state, direction));
 
             if (ctmState.allTrue()) {
                 return CENTER;

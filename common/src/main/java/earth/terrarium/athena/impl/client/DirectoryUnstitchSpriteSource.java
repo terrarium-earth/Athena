@@ -10,9 +10,12 @@ import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.atlas.SpriteResourceLoader;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
 import net.minecraft.client.renderer.texture.atlas.sources.LazyLoadedImage;
+import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
+import net.minecraft.client.resources.metadata.texture.TextureMetadataSection;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
@@ -41,20 +44,43 @@ public record DirectoryUnstitchSpriteSource(
         var converter = new FileToIdConverter("textures/" + this.sourcePath, ".png");
         converter.listMatchingResources(resourceManager).forEach((identifier, resource) -> {
             var image = new LazyLoadedImage(identifier, resource, this.regions.size() + 1);
+            var frames = 1;
 
             try {
                 var nativeImage = image.get();
-                var widthRatio = (double) nativeImage.getWidth() / nativeImage.getHeight();
-                var heightRatio = (double) nativeImage.getHeight() / nativeImage.getWidth();
+
+                var width = nativeImage.getWidth();
+                var height = nativeImage.getHeight();
+
+                var animations = resource.metadata().getSection(AnimationMetadataSection.TYPE).orElse(null);
+                if (animations != null) {
+                    if (animations.frameWidth().isPresent() && animations.frameWidth().get() != width) {
+                        DirectoryUnstitchSpriteSource.LOGGER.warn("Animation metadata specified a width for {}, but this is not supported by DirectoryUnstitchSpriteSource", identifier);
+                    }
+
+                    if (animations.frameHeight().isEmpty()) {
+                        DirectoryUnstitchSpriteSource.LOGGER.warn("Animation metadata must specify frame height for {}", identifier);
+                    } else {
+                        height = animations.frameHeight().get();
+                        frames = nativeImage.getHeight() / height;
+
+                        if (!Mth.isMultipleOf(nativeImage.getHeight(), height)) {
+                            DirectoryUnstitchSpriteSource.LOGGER.warn("Animation metadata specified a frame height of {} for {}, but the image height is {} which is not a multiple of the frame height", height, identifier, nativeImage.getHeight());
+                        }
+                    }
+                }
+
+                var widthRatio = (double) width / height;
+                var heightRatio = (double) height / width;
                 var expectedWidthRatio = this.expectedSize.map(it -> it.x / it.y);
                 var expectedHeightRatio = this.expectedSize.map(it -> it.y / it.x);
 
                 if (expectedWidthRatio.isPresent() && Math.abs(widthRatio - expectedWidthRatio.get()) > 0.01) {
-                    DirectoryUnstitchSpriteSource.LOGGER.warn("Expected width ratio of {} for {}, but got {}", expectedWidthRatio.get(), identifier, nativeImage.getWidth());
+                    DirectoryUnstitchSpriteSource.LOGGER.warn("Expected width ratio of {} for {}, but got {}", expectedWidthRatio.get(), identifier, width);
                 }
 
                 if (expectedHeightRatio.isPresent() && Math.abs(heightRatio - expectedHeightRatio.get()) > 0.01) {
-                    DirectoryUnstitchSpriteSource.LOGGER.warn("Expected height ratio of {} for {}, but got {}", expectedHeightRatio.get(), identifier, nativeImage.getHeight());
+                    DirectoryUnstitchSpriteSource.LOGGER.warn("Expected height ratio of {} for {}, but got {}", expectedHeightRatio.get(), identifier, height);
                 }
             } catch (Exception e) {
                 DirectoryUnstitchSpriteSource.LOGGER.error("Failed to load image {}", identifier, e);
@@ -64,7 +90,7 @@ public record DirectoryUnstitchSpriteSource(
 
             for(Region region : this.regions) {
                 var id = converter.fileToId(identifier).withSuffix(region.suffix).withPrefix(this.prefix);
-                output.add(id, new RegionInstance(image, id, region));
+                output.add(id, new RegionInstance(image, frames, resource, id, region));
             }
         });
     }
@@ -84,21 +110,36 @@ public record DirectoryUnstitchSpriteSource(
         ).apply(i, Region::new));
     }
 
-    public record RegionInstance(LazyLoadedImage image, Identifier identifier, Region region) implements SpriteSource.DiscardableLoader {
+    public record RegionInstance(LazyLoadedImage image, int frames, Resource resource, Identifier identifier, Region region) implements SpriteSource.DiscardableLoader {
 
         @Override
         public SpriteContents get(SpriteResourceLoader loader) {
             try {
-                NativeImage image = this.image.get();
-                int x = Mth.floor(this.region.x * image.getWidth());
-                int y = Mth.floor(this.region.y * image.getHeight());
-                int width = Mth.floor(this.region.width * image.getWidth());
-                int height = Mth.floor(this.region.height * image.getHeight());
+                var image = this.image.get();
+                int imageWidth = image.getWidth();
+                int imageHeight = image.getHeight() / this.frames;
+                int frameWidth = Mth.floor(this.region.width * imageWidth);
+                int frameHeight = Mth.floor(this.region.height * imageHeight);
+                var output = new NativeImage(NativeImage.Format.RGBA, frameWidth, frameHeight * this.frames, false);
+                var metadata = resource.metadata();
+                var textureMeta = metadata.getSection(TextureMetadataSection.TYPE);
+                var animations = metadata.getSection(AnimationMetadataSection.TYPE)
+                        .map(it -> new AnimationMetadataSection(
+                                it.frames(),
+                                Optional.of(frameWidth),
+                                Optional.of(frameHeight),
+                                it.defaultFrameTime(),
+                                it.interpolatedFrames()
+                        ));
 
-                NativeImage output = new NativeImage(NativeImage.Format.RGBA, width, height, false);
-                image.copyRect(output, x, y, 0, 0, width, height, false, false);
+                for (var i = 0; i < this.frames; i++) {
+                    int x = Mth.floor(this.region.x * imageWidth);
+                    int y = Mth.floor(this.region.y * imageHeight) + imageHeight * i;
 
-                return new SpriteContents(this.identifier, new FrameSize(width, height), output);
+                    image.copyRect(output, x, y, 0, frameHeight * i, frameWidth, frameHeight, false, false);
+                }
+
+                return new SpriteContents(this.identifier, new FrameSize(frameWidth, frameHeight), output, animations, List.of(), textureMeta);
             } catch (Exception e) {
                 DirectoryUnstitchSpriteSource.LOGGER.error("Failed to unstitch region {}", this.identifier, e);
             } finally {
