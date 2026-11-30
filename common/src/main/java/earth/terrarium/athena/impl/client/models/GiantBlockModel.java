@@ -2,9 +2,9 @@ package earth.terrarium.athena.impl.client.models;
 
 import com.mojang.serialization.*;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import earth.terrarium.athena.api.client.models.AthenaBlockModel;
 import earth.terrarium.athena.api.client.models.AthenaModelType;
 import earth.terrarium.athena.api.client.models.AthenaQuad;
+import earth.terrarium.athena.api.client.models.AthenaSimpleModel;
 import earth.terrarium.athena.api.client.utils.AppearanceAndTintGetter;
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -12,7 +12,6 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
@@ -23,14 +22,12 @@ import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-public class GiantBlockModel implements AthenaBlockModel {
+public class GiantBlockModel extends AthenaSimpleModel {
     public static final AthenaModelType GIANT_TYPE = new AthenaModelType(Materials.CODEC.xmap((materials -> new GiantBlockModel(materials, false)), (model) -> model.materials));
     public static final AthenaModelType MURAL_TYPE = new AthenaModelType(Materials.CODEC.xmap((materials -> new GiantBlockModel(materials, true)), (model) -> model.materials));
 
     private final Materials materials;
     private final boolean mural;
-
-    private final List<AthenaBlockModel.Part> parts = List.of(new Part());
 
     public GiantBlockModel(Materials materials, boolean mural) {
         this.materials = materials;
@@ -43,65 +40,53 @@ public class GiantBlockModel implements AthenaBlockModel {
     }
 
     @Override
-    public List<AthenaBlockModel.Part> selectParts(RandomSource random, BlockState state) {
-        return parts;
+    public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState blockState, BlockPos pos, Direction direction) {
+        int width = materials.dimensions().width();
+        int height = materials.dimensions().height();
+        int x = Math.abs(pos.getX());
+        int y = Math.abs(pos.getY());
+        int z = Math.abs(pos.getZ());
+
+        return switch (direction.getAxis()) {
+            case X -> {
+                if (direction.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
+                    z = Math.abs(width - z % width - 1);
+                }
+                yield List.of(AthenaQuad.withSprite(1 + (z % width) + (y % height) * width));
+            }
+            case Z -> {
+                if (direction.getAxisDirection() == Direction.AxisDirection.NEGATIVE) {
+                    x = Math.abs(width - x % width - 1);
+                }
+                yield List.of(AthenaQuad.withSprite(1 + (x % width) + (y % height) * width));
+            }
+            default -> {
+                if (direction.getAxisDirection() == Direction.AxisDirection.NEGATIVE) {
+                    z = Math.abs(width - z % width - 1);
+                }
+                yield List.of(AthenaQuad.withSprite(1 + (x % width) + (z % height) * width));
+            }
+        };
     }
 
     @Override
-    public List<AthenaBlockModel.Part> getAllParts(BlockState state) {
-        return parts;
+    public Map<Direction, List<AthenaQuad>> getDefaultQuads(Direction direction) {
+        Map<Direction, List<AthenaQuad>> quads = new HashMap<>(Direction.values().length);
+        for (Direction dir : Direction.values()) {
+            quads.put(dir, List.of(AthenaQuad.withSprite(0)));
+        }
+        return quads;
     }
 
-    private class Part implements AthenaBlockModel.Part {
-        @Override
-        public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState blockState, BlockPos pos, Direction direction) {
-            int width = materials.dimensions().width();
-            int height = materials.dimensions().height();
-            int x = Math.abs(pos.getX());
-            int y = Math.abs(pos.getY());
-            int z = Math.abs(pos.getZ());
+    @Override
+    public Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
+        Int2ObjectMap<Material.Baked> textures = new Int2ObjectArrayMap<>();
 
-            return switch (direction.getAxis()) {
-                case X -> {
-                    if (direction.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
-                        z = Math.abs(width - z % width - 1);
-                    }
-                    yield List.of(AthenaQuad.withSprite(1 + (z % width) + (y % height) * width));
-                }
-                case Z -> {
-                    if (direction.getAxisDirection() == Direction.AxisDirection.NEGATIVE) {
-                        x = Math.abs(width - x % width - 1);
-                    }
-                    yield List.of(AthenaQuad.withSprite(1 + (x % width) + (y % height) * width));
-                }
-                default -> {
-                    if (direction.getAxisDirection() == Direction.AxisDirection.NEGATIVE) {
-                        z = Math.abs(width - z % width - 1);
-                    }
-                    yield List.of(AthenaQuad.withSprite(1 + (x % width) + (z % height) * width));
-                }
-            };
+        for (Map.Entry<MaterialKey, Material> entry : materials.sections().entrySet()) {
+            textures.put(entry.getKey().textureIndex(), getter.apply(entry.getValue()));
         }
 
-        @Override
-        public Map<Direction, List<AthenaQuad>> getDefaultQuads(Direction direction) {
-            Map<Direction, List<AthenaQuad>> quads = new HashMap<>(Direction.values().length);
-            for (Direction dir : Direction.values()) {
-                quads.put(dir, List.of(AthenaQuad.withSprite(0)));
-            }
-            return quads;
-        }
-
-        @Override
-        public Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
-            Int2ObjectMap<Material.Baked> textures = new Int2ObjectArrayMap<>();
-
-            for (Map.Entry<MaterialKey, Material> entry : materials.sections().entrySet()) {
-                textures.put(entry.getKey().textureIndex(), getter.apply(entry.getValue()));
-            }
-
-            return textures;
-        }
+        return textures;
     }
 
     public record Dimensions(int width, int height) {

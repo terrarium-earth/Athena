@@ -2,10 +2,10 @@ package earth.terrarium.athena.impl.client.models;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import earth.terrarium.athena.api.client.models.AthenaBlockModel;
 import earth.terrarium.athena.api.client.models.AthenaModelAttributes;
 import earth.terrarium.athena.api.client.models.AthenaModelType;
 import earth.terrarium.athena.api.client.models.AthenaQuad;
+import earth.terrarium.athena.api.client.models.AthenaSimpleModel;
 import earth.terrarium.athena.api.client.utils.AppearanceAndTintGetter;
 import earth.terrarium.athena.api.client.utils.CtmState;
 import earth.terrarium.athena.api.client.utils.CtmUtils;
@@ -17,7 +17,6 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -26,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-public class ConnectedBlockModel implements AthenaBlockModel {
+public class ConnectedBlockModel extends AthenaSimpleModel {
 
     public static final MapCodec<ConnectedBlockModel> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
         ConnectedTextureMap.DirectionalCtmProviders.CODEC.fieldOf("ctm_textures").forGetter((model) -> model.textureProviders),
@@ -43,8 +42,6 @@ public class ConnectedBlockModel implements AthenaBlockModel {
     private final ModelConnectionCondition connectTo;
     private final AthenaModelAttributes attributes;
     private final CtmState.BlockingMode mode;
-
-    private final List<AthenaBlockModel.Part> parts = List.of(new Part());
 
     @Deprecated
     @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
@@ -68,43 +65,31 @@ public class ConnectedBlockModel implements AthenaBlockModel {
     }
 
     @Override
-    public List<AthenaBlockModel.Part> selectParts(RandomSource random, BlockState state) {
-        return parts;
-    }
+    public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction) {
+        if (CtmUtils.checkRelative(level, state, pos, direction)) {
+            return List.of();
+        }
 
-    @Override
-    public List<AthenaBlockModel.Part> getAllParts(BlockState state) {
-        return parts;
-    }
-
-    private class Part implements AthenaBlockModel.Part {
-        @Override
-        public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction) {
-            if (CtmUtils.checkRelative(level, state, pos, direction)) {
-                return List.of();
-            }
-
-            return textures.getQuads(
+        return textures.getQuads(
                 direction,
                 CtmState.from(level, state, pos, direction, mode, CtmUtils.check(level, state, pos, direction, connectTo)),
                 0f
-            );
-        }
+        );
+    }
 
-        @Override
-        public Map<Direction, List<AthenaQuad>> getDefaultQuads(Direction direction) {
-            if (direction == null) return Object2ObjectMaps.emptyMap();
-            return Object2ObjectMaps.singleton(direction, textures.getQuads(direction, CtmState.ALL_FALSE, 0f));
-        }
+    @Override
+    public Map<Direction, List<AthenaQuad>> getDefaultQuads(Direction direction) {
+        if (direction == null) return Object2ObjectMaps.emptyMap();
+        return Object2ObjectMaps.singleton(direction, textures.getQuads(direction, CtmState.ALL_FALSE, 0f));
+    }
 
-        @Override
-        public Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
-            return materials.resolve(getter);
-        }
+    @Override
+    public Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
+        return materials.resolve(getter);
+    }
 
-        @Override
-        public @Nullable AthenaModelAttributes getAttributes() {
-            return attributes;
-        }
+    @Override
+    public @Nullable AthenaModelAttributes getAttributes() {
+        return attributes;
     }
 }
