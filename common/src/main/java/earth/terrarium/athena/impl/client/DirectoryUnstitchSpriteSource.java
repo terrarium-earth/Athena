@@ -58,15 +58,11 @@ public record DirectoryUnstitchSpriteSource(
                         DirectoryUnstitchSpriteSource.LOGGER.warn("Animation metadata specified a width for {}, but this is not supported by DirectoryUnstitchSpriteSource", identifier);
                     }
 
-                    if (animations.frameHeight().isEmpty()) {
-                        DirectoryUnstitchSpriteSource.LOGGER.warn("Animation metadata must specify frame height for {}", identifier);
-                    } else {
-                        height = animations.frameHeight().get();
-                        frames = nativeImage.getHeight() / height;
+                    height = animations.frameHeight().orElse(width);
+                    frames = nativeImage.getHeight() / height;
 
-                        if (!Mth.isMultipleOf(nativeImage.getHeight(), height)) {
-                            DirectoryUnstitchSpriteSource.LOGGER.warn("Animation metadata specified a frame height of {} for {}, but the image height is {} which is not a multiple of the frame height", height, identifier, nativeImage.getHeight());
-                        }
+                    if (!Mth.isMultipleOf(nativeImage.getHeight(), height)) {
+                        DirectoryUnstitchSpriteSource.LOGGER.warn("Animation metadata specified a frame height of {} for {}, but the image height is {} which is not a multiple of the frame height", height, identifier, nativeImage.getHeight());
                     }
                 }
 
@@ -119,7 +115,7 @@ public record DirectoryUnstitchSpriteSource(
                 int imageWidth = image.getWidth();
                 int imageHeight = image.getHeight() / this.frames;
                 int frameWidth = Mth.floor(this.region.width * imageWidth);
-                int frameHeight = Mth.floor(this.region.height * imageHeight);
+                int frameHeight = Mth.floor(this.region.height.orElse(this.region.width) * imageHeight);
                 var output = new NativeImage(NativeImage.Format.RGBA, frameWidth, frameHeight * this.frames, false);
                 var metadata = resource.metadata();
                 var textureMeta = metadata.getSection(TextureMetadataSection.TYPE);
