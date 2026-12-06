@@ -115,7 +115,7 @@ public record DirectoryUnstitchSpriteSource(
                 int imageWidth = image.getWidth();
                 int imageHeight = image.getHeight() / this.frames;
                 int frameWidth = Mth.floor(this.region.width * imageWidth);
-                int frameHeight = Mth.floor(this.region.height.orElse(this.region.width) * imageHeight);
+                int frameHeight = Mth.floor(this.region.height * imageHeight);
                 var output = new NativeImage(NativeImage.Format.RGBA, frameWidth, frameHeight * this.frames, false);
                 var metadata = resource.metadata();
                 var textureMeta = metadata.getSection(TextureMetadataSection.TYPE);
