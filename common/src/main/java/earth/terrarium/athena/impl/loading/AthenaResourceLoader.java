@@ -18,11 +18,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
@@ -68,7 +67,7 @@ public class AthenaResourceLoader extends SimpleJsonResourceReloadListener<@NotN
     }
 
     @Override
-    protected void apply(Map<Identifier, JsonElement> object, @NotNull ResourceManager manager, @NotNull ProfilerFiller profiler) {
+    protected void apply(@NonNull Map<Identifier, JsonElement> object, @NotNull ResourceManager manager, @NotNull ProfilerFiller profiler) {
         this.data.clear();
         this.data.putAll(object);
     }
@@ -105,37 +104,6 @@ public class AthenaResourceLoader extends SimpleJsonResourceReloadListener<@NotN
 
         if (blockStateData != null) {
             return tryLoad(blockStateData, state, CODEC_FOR_BLOCK_STATES);
-        }
-
-        return null;
-    }
-
-    private static JsonObject checkObject(Identifier modelType, JsonElement data) {
-        if (data instanceof JsonObject object) {
-            String type = GsonHelper.getAsString(object, KEY, "");
-            if (modelType.toString().equals(type)) {
-                return object;
-            }
-        }
-
-        return null;
-    }
-
-    @Deprecated
-    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
-    public static JsonObject getData(BlockState state) {
-        var id = state.getBlock().builtInRegistryHolder().key().identifier();
-
-        var modelData = INSTANCE.data.get(id);
-
-        if (modelData != null) {
-            return checkObject(id, modelData);
-        }
-
-        JsonObject blockStateData = INSTANCE.blockstateData.get(id);
-
-        if (blockStateData != null) {
-            return checkObject(id, blockStateData);
         }
 
         return null;

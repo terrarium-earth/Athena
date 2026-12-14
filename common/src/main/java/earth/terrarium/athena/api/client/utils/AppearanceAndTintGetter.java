@@ -9,9 +9,6 @@ public interface AppearanceAndTintGetter extends BlockAndTintGetter {
 
     BlockState getAppearance(BlockState state, BlockPos pos, Direction direction, BlockState fromState, BlockPos fromPos);
 
-    @Deprecated
-    BlockState getAppearance(BlockPos pos, Direction direction);
-
     BlockState getAppearance(BlockPos pos, Direction direction, BlockState fromState, BlockPos fromPos);
 
     Query query(BlockPos pos, Direction direction, BlockState fromState, BlockPos fromPos);

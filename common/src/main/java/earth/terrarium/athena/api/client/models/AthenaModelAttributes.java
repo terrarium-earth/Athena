@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 public class AthenaModelAttributes {
-    public static final MapCodec<AthenaModelAttributes> TINT_CODEC = RecordCodecBuilder.<AthenaModelAttributes>mapCodec((instance) ->
+    public static final MapCodec<AthenaModelAttributes> TINT_CODEC = RecordCodecBuilder.mapCodec((instance) ->
         instance.group(
             TintProvider.CODEC.optionalFieldOf("tint").forGetter((attributes) -> attributes.tint),
             Codec.intRange(0, 15).optionalFieldOf("light_emission", 0).forGetter(AthenaModelAttributes::getLightEmission)

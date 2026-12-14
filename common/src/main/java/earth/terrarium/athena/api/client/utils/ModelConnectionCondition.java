@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
@@ -145,7 +144,7 @@ public sealed interface ModelConnectionCondition extends BiPredicate<BlockState,
     record State(Optional<Block> block, StatePropertiesPredicate propertiesPredicate) implements ModelConnectionCondition {
         public static final MapCodec<State> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
             BuiltInRegistries.BLOCK.byNameCodec().optionalFieldOf("block").forGetter(State::block),
-            StatePropertiesPredicate.CODEC.optionalFieldOf("properties", StatePropertiesPredicate.Builder.properties().build().get()).forGetter(State::propertiesPredicate)
+            StatePropertiesPredicate.CODEC.optionalFieldOf("properties", StatePropertiesPredicate.Builder.properties().build()).forGetter(State::propertiesPredicate)
         ).apply(instance, State::new));
 
         @Override

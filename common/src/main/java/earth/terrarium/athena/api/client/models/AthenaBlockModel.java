@@ -2,7 +2,6 @@ package earth.terrarium.athena.api.client.models;
 
 import com.mojang.serialization.MapCodec;
 import earth.terrarium.athena.api.client.utils.AppearanceAndTintGetter;
-import earth.terrarium.athena.impl.internal.AthenaLegacyModelPart;
 import earth.terrarium.athena.impl.loading.AthenaResourceLoader;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
@@ -11,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -29,64 +27,20 @@ public interface AthenaBlockModel {
     AthenaModelType type();
 
     /**
-     * @deprecated Use {@link Part#getQuads} instead
-     */
-    @Deprecated(forRemoval = true)
-    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
-    default List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction) {
-        return List.of();
-    }
-
-    /**
-     * Returns the default quads for this model. These quads will be rendered if the model does not have any quads for
-     *
-     * @param direction The direction to get the quads for or null if the quads are not cullable
-     * @return The default quads for this model
-     * @deprecated Use {@link Part#getDefaultQuads} instead
-     */
-    @Deprecated(forRemoval = true)
-    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
-    default Map<Direction, List<AthenaQuad>> getDefaultQuads(@Nullable Direction direction) {
-        return Map.of();
-    }
-
-    /**
-     * @deprecated Use {@link Part#getTextures} instead
-     */
-    @Deprecated(forRemoval = true)
-    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
-    default Int2ObjectMap<Material.Baked> getTextures(Function<Material, Material.Baked> getter) {
-        return Int2ObjectMap.ofEntries();
-    }
-
-    /**
-     * @deprecated Use {@link Part#getAttributes} instead
-     */
-    @Deprecated(forRemoval = true)
-    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
-    default AthenaModelAttributes getAttributes() {
-        return AthenaModelAttributes.EMPTY;
-    }
-
-    /**
      * Select 1 or more {@link Part} to render, parts this method select must have been chosen as possible before via {@link getAllParts}
      *
      * @param random The positional random to select the parts based on
      * @param state  The block state to select parts for
      * @return The parts to be rendered
      */
-    default List<Part> selectParts(RandomSource random, BlockState state) {
-        return List.of(new AthenaLegacyModelPart(this));
-    }
+    List<Part> selectParts(RandomSource random, BlockState state);
 
     /**
      * {@return every {@link Part} that this model can select via {@link selectParts}}
      *
      * @param state The block state to select the possible parts for
      */
-    default List<Part> getAllParts(BlockState state) {
-        return List.of(new AthenaLegacyModelPart(this));
-    }
+    List<Part> getAllParts(BlockState state);
 
     interface Part {
         List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction);

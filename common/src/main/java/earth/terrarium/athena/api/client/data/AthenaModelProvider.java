@@ -6,12 +6,14 @@ import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.level.block.Block;
+import org.jspecify.annotations.NullMarked;
 
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
+@NullMarked
 public abstract class AthenaModelProvider implements DataProvider {
     private final PackOutput output;
     private final Map<Block, AthenaBlockModel> models = new HashMap<>();

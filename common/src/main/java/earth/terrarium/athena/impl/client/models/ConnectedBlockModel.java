@@ -18,7 +18,6 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -43,12 +42,6 @@ public class ConnectedBlockModel extends AthenaSimpleModel {
     private final AthenaModelAttributes attributes;
     private final CtmState.BlockingMode mode;
 
-    @Deprecated
-    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
-    public ConnectedBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, AthenaModelAttributes attributes) {
-        this(textureProviders, connectTo, attributes, CtmState.BlockingMode.IGNORE);
-    }
-
     public ConnectedBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, AthenaModelAttributes attributes, CtmState.BlockingMode mode) {
         this.textureProviders = textureProviders;
         this.connectTo = connectTo;
@@ -66,9 +59,12 @@ public class ConnectedBlockModel extends AthenaSimpleModel {
 
     @Override
     public List<AthenaQuad> getQuads(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction) {
-        if (CtmUtils.checkRelative(level, state, pos, direction)) {
-            return List.of();
-        }
+        // TODO: See https://github.com/terrarium-earth/Athena/issues/18 currently we'll just remove this check and
+        //       later if we want to add it back see if fabric/neo have shape context to the appearance system.
+
+//        if (CtmUtils.checkRelative(level, state, pos, direction)) {
+//            return List.of();
+//        }
 
         return this.textures.getQuads(
                 direction,

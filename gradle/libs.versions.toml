@@ -1,16 +1,16 @@
 [versions]
 
 # Minecraft
-minecraft = "26.3"
-neoform = "26.3-1"
-fabric-api = "0.164.0+26.3"
-neoforge = "26.3.0.94"
+minecraft = "26.4"
+neoform = "26.4-1"
+fabric-api = "0.169.3+26.4"
+neoforge = "26.4.0.4-beta"
 
 # Libraries
 resourceful-service-plugin = "1.1.0"
 
 # Plugins
-resourceful-minecraft = "2.0.2"
+resourceful-minecraft = "2.0.4"
 resourceful-gradle = "0.0.13"
 
 [libraries]

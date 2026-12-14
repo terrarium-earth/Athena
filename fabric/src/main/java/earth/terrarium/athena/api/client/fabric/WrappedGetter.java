@@ -97,12 +97,6 @@ public record WrappedGetter(BlockAndTintGetter getter) implements AppearanceAndT
         return state.getAppearance(this, pos, direction, fromState, fromPos);
     }
 
-    @Override
-    public BlockState getAppearance(BlockPos pos, Direction direction) {
-        BlockState state = getter.getBlockState(pos);
-        return state.getAppearance(this, pos, direction, null, null);
-    }
-
     public BlockState getAppearance(BlockPos pos, Direction direction, BlockState fromState, BlockPos fromPos) {
         return query(pos, direction, fromState, fromPos).appearance();
     }

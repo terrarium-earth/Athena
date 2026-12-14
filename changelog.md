@@ -1,6 +1,3 @@
-- Multi-variant model support
-- Geometry Loader datagen
-- Animated texture support
-- CTM texture blocking mode
-- Allow selecting geometry based on position random
-- Various bugfixes
+- Update to 26.4
+- Removed deprecated methods
+- Removed an optimization that caused invisible faces with connected textures on framed blocks or copy cat blocks.

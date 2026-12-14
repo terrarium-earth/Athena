@@ -18,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.Map;
@@ -38,20 +37,12 @@ public class ConnectedCarpetBlockModel extends AthenaSimpleModel {
     private static final float PIXELS_1 = 1f / 16f;
 
     private static final List<AthenaQuad> SIDE = List.of(new AthenaQuad(0, 0, 1f, PIXELS_1, 0, Rotation.NONE, 0));
-    private static final List<AthenaQuad> CENTER_TOP = List.of(new AthenaQuad(1, 0, 1, 1, 0, Rotation.NONE, PIXELS_15));
-    private static final List<AthenaQuad> CENTER_BOTTOM = List.of(new AthenaQuad(1, 0, 1, 1, 0, Rotation.NONE, PIXELS_1));
 
     private final MaterialStorage materials;
     private final ConnectedTextureMap textures;
     private final ConnectedTextureMap.DirectionalCtmProviders textureProviders;
     private final ModelConnectionCondition connectTo;
     private final CtmState.BlockingMode mode;
-
-    @Deprecated
-    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
-    public ConnectedCarpetBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo) {
-        this(textureProviders, connectTo, CtmState.BlockingMode.IGNORE);
-    }
 
     public ConnectedCarpetBlockModel(ConnectedTextureMap.DirectionalCtmProviders textureProviders, ModelConnectionCondition connectTo, CtmState.BlockingMode mode) {
         this.textureProviders = textureProviders;

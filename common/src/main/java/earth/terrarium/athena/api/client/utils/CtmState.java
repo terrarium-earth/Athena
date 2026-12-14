@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Locale;
@@ -18,13 +17,6 @@ public record CtmState(
 
     public static final CtmState ALL_TRUE = new CtmState(true, true, true, true, true, true, true, true);
     public static final CtmState ALL_FALSE = new CtmState(false, false, false, false, false, false, false, false);
-
-    /// @deprecated Use {@link #from(AppearanceAndTintGetter, BlockState, BlockPos, Direction, BlockingMode, ConnectionCheck)} instead.
-    @Deprecated
-    @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
-    public static CtmState from(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction, ConnectionCheck check) {
-        return from(level, state, pos, direction, BlockingMode.IGNORE, check);
-    }
 
     public static CtmState from(AppearanceAndTintGetter level, BlockState state, BlockPos pos, Direction direction, BlockingMode mode, ConnectionCheck checker) {
         final BlockPos upPos = AthenaUtils.getFacingPos(pos, direction, AthenaUtils.UrMom.UP);
@@ -50,13 +42,6 @@ public record CtmState(
     @FunctionalInterface
     public interface ConnectionCheck {
         boolean test(BlockPos pos, BlockState state, BlockState appearanceState);
-
-        /// @deprecated Use {@link BlockingMode#check(ConnectionCheck, AppearanceAndTintGetter, BlockState, BlockPos, BlockPos, Direction)} instead.
-        @Deprecated
-        @ApiStatus.ScheduledForRemoval(inVersion = "26.4")
-        static boolean test(ConnectionCheck check, AppearanceAndTintGetter level, BlockState fromState, BlockPos fromPos, BlockPos pos, Direction direction) {
-            return BlockingMode.IGNORE.check(check, level, fromState, fromPos, pos, direction);
-        }
     }
 
     public enum BlockingMode implements StringRepresentable {
